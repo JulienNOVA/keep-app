@@ -1,7 +1,7 @@
 import { CONFIG } from '../../core/config.js';
 import { el } from '../../utils/dom.js';
 
-export function openSettingsSheet({ modalRoot, i18n, memoryService, showToast }) {
+export function openSettingsSheet({ modalRoot, i18n, memoryService, syncService, showToast }) {
   const close = () => {
     modalRoot.classList.add('hidden');
     modalRoot.replaceChildren();
@@ -10,7 +10,7 @@ export function openSettingsSheet({ modalRoot, i18n, memoryService, showToast })
   const langSelect = el('select', {
     onChange: async (e) => {
       await i18n.setLocale(e.target.value);
-      openSettingsSheet({ modalRoot, i18n, memoryService, showToast });
+      openSettingsSheet({ modalRoot, i18n, memoryService, syncService, showToast });
     }
   }, [
     el('option', { value: 'fr', text: 'Français' }),
@@ -41,6 +41,7 @@ export function openSettingsSheet({ modalRoot, i18n, memoryService, showToast })
     ]),
     el('div', { className: 'field' }, [el('label', { text: i18n.t('settings.language') }), langSelect]),
     el('div', { className: 'field' }, [el('label', { text: i18n.t('settings.theme') }), themeSelect]),
+    el('p', { className: 'memory-meta', text: `${i18n.t('settings.syncStatus')}: ${i18n.t('settings.syncLocalOnly')}` }),
     el('p', { className: 'settings-note', text: i18n.t('settings.storageNotice') }),
     el('p', { className: 'memory-meta', text: `${i18n.t('settings.version')}: ${CONFIG.APP_VERSION}` }),
     el('div', { className: 'btn-row' }, [

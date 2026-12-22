@@ -11,7 +11,7 @@ if (savedTheme && savedTheme !== 'system') {
   document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
-const { eventBus, dbAdapter, i18n, memoryService, importService, searchService } = createContainer();
+const { eventBus, dbAdapter, i18n, memoryService, importService, searchService, syncService } = createContainer();
 const modalRoot = document.getElementById('modal-root');
 const toastEl = document.getElementById('toast');
 let toastTimer = null;
@@ -27,12 +27,13 @@ function showToast(message) {
 async function refresh() {
   try {
     const memories = await searchService.search(currentQuery);
-    renderMemories({
+    await renderMemories({
       container: document.getElementById('memories-list'),
       emptyState: document.getElementById('empty-state'),
       countEl: document.getElementById('memories-count'),
       headingEl: document.getElementById('feed-heading'),
       memories,
+      memoryService,
       query: currentQuery.trim(),
       i18n,
       onSelect: (memory) => openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, showToast })
@@ -53,7 +54,7 @@ document.getElementById('fab-add').addEventListener('click', () => {
   openCaptureSheet({ modalRoot, i18n, importService, showToast });
 });
 document.getElementById('settings-btn').addEventListener('click', () => {
-  openSettingsSheet({ modalRoot, i18n, memoryService, showToast });
+  openSettingsSheet({ modalRoot, i18n, memoryService, syncService, showToast });
 });
 
 initSearchBar({
