@@ -83,6 +83,33 @@ export function openSettingsSheet({ modalRoot, i18n, memoryService, backupServic
     onClick: () => restoreInput.click()
   });
 
+  const checkUpdateBtn = el('button', {
+    type: 'button',
+    className: 'btn btn-secondary',
+    text: i18n.t('settings.checkUpdate'),
+    onClick: async () => {
+      showToast(i18n.t('settings.checkingUpdate'));
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update();
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          }
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        location.reload();
+      } catch {
+        location.reload();
+      }
+    }
+  });
+
   const sheet = el('div', { className: 'sheet' }, [
     el('div', { className: 'sheet-header' }, [
       el('h2', { className: 'sheet-title', text: i18n.t('settings.title') }),
@@ -92,7 +119,7 @@ export function openSettingsSheet({ modalRoot, i18n, memoryService, backupServic
     el('div', { className: 'field' }, [el('label', { text: i18n.t('settings.theme') }), themeSelect]),
     el('div', { className: 'field' }, [
       el('label', { text: i18n.t('settings.backupSection') }),
-      el('div', { className: 'btn-row' }, [exportBtn, importBtn, restoreInput])
+      el('div', { className: 'btn-row' }, [exportBtn, importBtn, checkUpdateBtn, restoreInput])
     ]),
     el('p', { className: 'memory-meta', text: `${i18n.t('settings.syncStatus')}: ${i18n.t('settings.syncLocalOnly')}` }),
     el('p', { className: 'settings-note', text: i18n.t('settings.storageNotice') }),

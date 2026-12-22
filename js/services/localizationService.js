@@ -21,7 +21,7 @@ export class LocalizationService {
   async setLocale(locale, { silent = false } = {}) {
     const target = CONFIG.SUPPORTED_LOCALES.includes(locale) ? locale : CONFIG.DEFAULT_LOCALE;
     if (!this.cache.has(target)) {
-      const response = await fetch(`./locales/${target}.json`);
+      const response = await fetch(`./locales/${target}.json`, { cache: 'no-store' });
       this.cache.set(target, await response.json());
     }
     this.locale = target;

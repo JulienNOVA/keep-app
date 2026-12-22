@@ -100,19 +100,16 @@ export function applyScanPixelEffect(imageData, filterMode = SCAN_FILTERS.DOCUME
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
     if (mode === SCAN_FILTERS.BW) {
-      // Crisp document thresholding with soft paper margin
       const v = lum > 168 ? 255 : clampByte((lum - 70) * 1.65);
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v;
     } else if (mode === SCAN_FILTERS.GRAYSCALE) {
-      // Clean document grayscale with lifted paper background
       const lifted = lum > 205 ? 252 : clampByte((lum - 24) * 1.18);
       data[i] = lifted;
       data[i + 1] = lifted;
       data[i + 2] = lifted;
     } else {
-      // Default 'document' scan look: brightens paper background while keeping ink crisp
       const contrast = 1.38;
       const base = clampByte((lum - 135) * contrast + 165);
       const paperBoost = base > 215 ? 255 : base;

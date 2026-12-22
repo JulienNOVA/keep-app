@@ -66,7 +66,6 @@ test('scanner perspective warp, corner rotation, and scan filters produce clean 
   const rotated = rotateQuadCorners90(defaultQuadCorners());
   assert.equal(rotated.length, 4);
 
-  // Dark ink pixel vs bright paper pixel under 'document' scan filter
   const fakeImg = { data: new Uint8ClampedArray([30, 30, 30, 255, 240, 240, 240, 255]) };
   applyScanPixelEffect(fakeImg, SCAN_FILTERS.DOCUMENT);
   assert.ok(fakeImg.data[0] < 100);

@@ -1,9 +1,7 @@
 # KEEP — Development Status
 
-- **Version:** `2.4.0-alpha.1` (Slice V2.4 — Document chooser: Import a document vs Scan a document with 4-corner perspective warp & scan filters)
+- **Version:** `2.4.2` (Slice V2.4.2 — Network-first SW updates + 3-step document scanner with live preview, 4 corners, visual filter & re-edit)
 - **Completed:**
-  - Single "Photo" capture button opening a choice between "Prendre une photo" and "Charger à partir de la photothèque"
-  - Single "Document" capture button opening a choice between "Importer un document" and "Scanner un document"
-  - Document scanner with camera capture, draggable 4 corners + perspective homography correction, rotation/reset, and scan-specific filters (document scan, high-contrast B&W, grayscale)
-  - Direct microphone recording (`MediaRecorder`) in the Audio capture flow and local JSON backup/restore (`BackupService`) in Settings
+  - Network-first Service Worker (`keep-shell-v2-4-2`) with `cache: 'no-store'`, immediate activation, auto-reload on controller change, and manual "Actualiser / Vérifier la mise à jour" action in Settings
+  - 3-step Document Scanner: (1) choose between "Prendre une photo" and "Choisir dans la photothèque", (2) drag the 4 corners directly on the visible preview (+ reset / rotate 90°), (3) live rendered scan preview with scan-specific filters and buttons to edit corners or change/retake photo at any moment
 - **Next steps:** AI enrichment pipeline on top of `AIProcessingService`.

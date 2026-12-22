@@ -178,19 +178,31 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
     modalRoot.replaceChildren(form);
   };
 
+  // 3-step scanner flow:
+  // Step 1 ('source'): Choose between Camera ("Prendre une photo") or Photo Library ("Choisir dans la photothèque")
+  // Step 2 ('corners'): Adjust 4 corners on live photo preview + rotate/reset -> proceed to Step 3
+  // Step 3 ('visual'): Live rendered scan preview + choose scan filter ('document' / 'bw' / 'grayscale') + edit angles or change photo
   const openDocumentScannerForm = () => {
+    let step = 'source'; // 'source' | 'corners' | 'visual'
     let corners = defaultQuadCorners();
     let selectedFilter = SCAN_FILTERS.DOCUMENT;
     let scannedBlob = null;
     let activeCornerIdx = null;
+    let renderToken = 0;
 
     const cameraInput = el('input', {
       type: 'file',
       accept: 'image/*',
-      capture: 'environment'
+      capture: 'environment',
+      className: 'hidden'
+    });
+    const libraryInput = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      className: 'hidden'
     });
 
-    const sourceImg = el('img', { className: 'hidden', alt: '' });
+    const sourceImg = el('img', { alt: '' });
     const polyLine = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
     polyLine.setAttribute('fill', 'rgba(10, 132, 255, 0.16)');
     polyLine.setAttribute('stroke', '#0A84FF');
@@ -202,8 +214,8 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
     svgOverlay.setAttribute('preserveAspectRatio', 'none');
     svgOverlay.appendChild(polyLine);
 
-    const handles = corners.map((_, idx) => {
-      const handle = el('button', {
+    const handles = corners.map((_, idx) =>
+      el('button', {
         type: 'button',
         className: 'scanner-handle',
         'aria-label': `Corner ${idx + 1}`,
@@ -213,11 +225,10 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
           activeCornerIdx = idx;
           handle.setPointerCapture?.(ev.pointerId);
         }
-      });
-      return handle;
-    });
+      })
+    );
 
-    const stage = el('div', { className: 'scanner-stage hidden' }, [
+    const cornerStage = el('div', { className: 'scanner-stage' }, [
       sourceImg,
       svgOverlay,
       ...handles
@@ -225,7 +236,7 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
 
     const syncHandles = () => {
       const imgRect = sourceImg.getBoundingClientRect();
-      const stageRect = stage.getBoundingClientRect();
+      const stageRect = cornerStage.getBoundingClientRect();
       if (!imgRect.width || !imgRect.height || !stageRect.width || !stageRect.height) return;
 
       const offsetLeft = imgRect.left - stageRect.left;
@@ -255,17 +266,36 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
       syncHandles();
     };
 
-    stage.addEventListener('pointermove', updateCornerFromPointer);
+    cornerStage.addEventListener('pointermove', updateCornerFromPointer);
     const releaseDrag = () => {
       activeCornerIdx = null;
     };
-    stage.addEventListener('pointerup', releaseDrag);
-    stage.addEventListener('pointercancel', releaseDrag);
+    cornerStage.addEventListener('pointerup', releaseDrag);
+    cornerStage.addEventListener('pointercancel', releaseDrag);
 
     const previewImg = el('img', { className: 'detail-image hidden', alt: '' });
     const scanStatus = el('span', { className: 'recorder-status', text: '' });
     const titleInput = el('input', { type: 'text', placeholder: i18n.t('memory.titlePlaceholder') });
     const noteInput = el('textarea', { placeholder: i18n.t('memory.bodyPlaceholder') });
+
+    const refreshVisualPreview = async () => {
+      if (!sourceImg.src || !sourceImg.naturalWidth) return;
+      const token = ++renderToken;
+      scanStatus.textContent = i18n.t('memory.scanUpdating');
+      try {
+        const blob = await renderScannedDocumentBlob(sourceImg, {
+          corners,
+          filter: selectedFilter
+        });
+        if (token !== renderToken) return;
+        scannedBlob = blob;
+        previewImg.src = URL.createObjectURL(scannedBlob);
+        previewImg.classList.remove('hidden');
+        scanStatus.textContent = i18n.t('memory.scanReady');
+      } catch (err) {
+        if (token === renderToken) handleError(err, showToast);
+      }
+    };
 
     const filterButtons = [
       { id: SCAN_FILTERS.DOCUMENT, label: i18n.t('memory.scanFilter.document') },
@@ -276,78 +306,160 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
         type: 'button',
         className: `filter-pill ${item.id === selectedFilter ? 'active' : ''}`,
         text: item.label,
-        onClick: () => {
+        onClick: async () => {
           selectedFilter = item.id;
           filterButtons.forEach((b) => b.el.classList.toggle('active', b.id === selectedFilter));
+          await refreshVisualPreview();
         }
       });
       return { id: item.id, el: btn };
     });
 
-    const generateScan = async () => {
-      if (!sourceImg.src) return;
-      try {
-        scannedBlob = await renderScannedDocumentBlob(sourceImg, {
-          corners,
-          filter: selectedFilter
-        });
-        previewImg.src = URL.createObjectURL(scannedBlob);
-        previewImg.classList.remove('hidden');
-        scanStatus.textContent = i18n.t('memory.scanReady');
-      } catch (err) {
-        handleError(err, showToast);
-      }
-    };
+    const step1Box = el('div', { className: 'choice-stack' }, [
+      el('button', {
+        type: 'button',
+        className: 'choice-btn',
+        onClick: () => cameraInput.click()
+      }, [
+        el('strong', { text: i18n.t('memory.scanTakePhoto') }),
+        el('small', { text: i18n.t('memory.cameraHint') })
+      ]),
+      el('button', {
+        type: 'button',
+        className: 'choice-btn',
+        onClick: () => libraryInput.click()
+      }, [
+        el('strong', { text: i18n.t('memory.scanFromLibrary') }),
+        el('small', { text: i18n.t('memory.photosHint') })
+      ])
+    ]);
 
-    const resetBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-secondary',
-      text: i18n.t('memory.scanResetCorners'),
-      onClick: () => {
-        corners = defaultQuadCorners();
-        syncHandles();
-      }
-    });
+    const step2Box = el('div', { className: 'hidden' }, [
+      el('p', { className: 'settings-note', text: i18n.t('memory.scanCornersHint') }),
+      cornerStage,
+      el('div', { className: 'scanner-toolbar' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanResetCorners'),
+          onClick: () => {
+            corners = defaultQuadCorners();
+            syncHandles();
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanRotate'),
+          onClick: () => {
+            corners = rotateQuadCorners90(corners);
+            syncHandles();
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanChangePhoto'),
+          onClick: () => {
+            step = 'source';
+            updateStepUI();
+          }
+        })
+      ]),
+      el('div', { className: 'btn-row' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: i18n.t('memory.scanToVisualStep'),
+          onClick: async () => {
+            step = 'visual';
+            updateStepUI();
+            await refreshVisualPreview();
+          }
+        })
+      ])
+    ]);
 
-    const rotateBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-secondary',
-      text: i18n.t('memory.scanRotate'),
-      onClick: () => {
-        corners = rotateQuadCorners90(corners);
-        syncHandles();
-      }
-    });
+    const step3Box = el('div', { className: 'hidden' }, [
+      el('div', { className: 'field' }, [
+        el('label', { text: i18n.t('memory.scanFilterLabel') }),
+        el('div', { className: 'filter-pills' }, filterButtons.map((b) => b.el))
+      ]),
+      el('div', { className: 'scanner-preview-box' }, [
+        el('div', { className: 'recorder-row' }, [
+          el('strong', { text: i18n.t('memory.scanPreviewTitle') }),
+          scanStatus
+        ]),
+        previewImg
+      ]),
+      el('div', { className: 'scanner-toolbar' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanEditAngles'),
+          onClick: () => {
+            step = 'corners';
+            updateStepUI();
+            requestAnimationFrame(syncHandles);
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanChangePhoto'),
+          onClick: () => {
+            step = 'source';
+            updateStepUI();
+          }
+        })
+      ]),
+      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.titleLabel') }), titleInput]),
+      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.bodyLabel') }), noteInput]),
+      el('div', { className: 'btn-row' }, [
+        el('button', { type: 'button', className: 'btn btn-secondary', text: i18n.t('common.cancel'), onClick: close }),
+        el('button', { type: 'submit', className: 'btn btn-primary', text: i18n.t('memory.save') })
+      ])
+    ]);
 
-    const applyScanBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-secondary',
-      text: i18n.t('memory.scanApply'),
-      onClick: generateScan
-    });
+    const stepBannerLabel = el('span', { text: i18n.t('memory.scanStep1Title') });
 
-    cameraInput.addEventListener('change', () => {
-      const file = cameraInput.files?.[0];
+    function updateStepUI() {
+      step1Box.classList.toggle('hidden', step !== 'source');
+      step2Box.classList.toggle('hidden', step !== 'corners');
+      step3Box.classList.toggle('hidden', step !== 'visual');
+      if (step === 'source') stepBannerLabel.textContent = i18n.t('memory.scanStep1Title');
+      else if (step === 'corners') stepBannerLabel.textContent = i18n.t('memory.scanStep2Title');
+      else stepBannerLabel.textContent = i18n.t('memory.scanStep3Title');
+    }
+
+    const handlePickedFile = (file) => {
       if (!file) return;
       corners = defaultQuadCorners();
       scannedBlob = null;
       previewImg.classList.add('hidden');
       scanStatus.textContent = '';
       sourceImg.onload = () => {
-        stage.classList.remove('hidden');
+        step = 'corners';
+        updateStepUI();
         requestAnimationFrame(syncHandles);
       };
       sourceImg.src = URL.createObjectURL(file);
-    });
+    };
+
+    cameraInput.addEventListener('change', () => handlePickedFile(cameraInput.files?.[0]));
+    libraryInput.addEventListener('change', () => handlePickedFile(libraryInput.files?.[0]));
 
     const form = el('form', {
       className: 'sheet',
       onSubmit: async (e) => {
         e.preventDefault();
-        if (!scannedBlob && !sourceImg.src) return;
+        if (!sourceImg.src) {
+          showToast(i18n.t('memory.scanRequired'));
+          return;
+        }
         try {
           if (!scannedBlob) {
-            await generateScan();
+            await refreshVisualPreview();
           }
           if (!scannedBlob) {
             showToast(i18n.t('memory.scanRequired'));
@@ -371,23 +483,14 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
         el('h2', { className: 'sheet-title', text: i18n.t('memory.scanDocumentAction') }),
         el('button', { type: 'button', className: 'icon-btn', text: '×', 'aria-label': i18n.t('common.close'), onClick: close })
       ]),
-      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.scanPhotoLabel') }), cameraInput]),
-      el('small', { text: i18n.t('memory.scanCornersHint') }),
-      stage,
-      el('div', { className: 'scanner-toolbar' }, [resetBtn, rotateBtn, applyScanBtn]),
-      el('div', { className: 'field' }, [
-        el('label', { text: i18n.t('memory.scanFilterLabel') }),
-        el('div', { className: 'filter-pills' }, filterButtons.map((b) => b.el))
-      ]),
-      scanStatus,
-      previewImg,
-      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.titleLabel') }), titleInput]),
-      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.bodyLabel') }), noteInput]),
-      el('div', { className: 'btn-row' }, [
-        el('button', { type: 'button', className: 'btn btn-secondary', text: i18n.t('common.cancel'), onClick: close }),
-        el('button', { type: 'submit', className: 'btn btn-primary', text: i18n.t('memory.save') })
-      ])
+      el('div', { className: 'scanner-step-banner' }, [stepBannerLabel]),
+      cameraInput,
+      libraryInput,
+      step1Box,
+      step2Box,
+      step3Box
     ]);
+
     modalRoot.replaceChildren(form);
   };
 

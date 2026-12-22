@@ -74,7 +74,14 @@ eventBus.on('locale:changed', refresh);
     await Promise.all([dbAdapter.init(), i18n.init()]);
     await refresh();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(() => {});
+      const reg = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+      reg.update().catch(() => {});
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        location.reload();
+      });
     }
   } catch (err) {
     handleError(err, showToast);

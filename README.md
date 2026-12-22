@@ -1,4 +1,4 @@
-# KEEP (Slice V2.4)
+# KEEP (Slice V2.4.2)
 
 ## Mise à jour sur GitHub (`JulienNOVA/keep-app`)
 

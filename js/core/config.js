@@ -1,5 +1,5 @@
 export const CONFIG = Object.freeze({
-  APP_VERSION: '2.4.0-alpha.1',
+  APP_VERSION: '2.4.2',
   DB_NAME: 'keep_db',
   DB_VERSION: 2,
   SUPPORTED_LOCALES: ['fr', 'en', 'it'],
