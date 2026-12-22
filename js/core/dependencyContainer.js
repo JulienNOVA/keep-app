@@ -6,6 +6,7 @@ import { CloudSyncAdapter } from '../adapters/cloudSyncStubAdapter.js';
 import { LocalizationService } from '../services/localizationService.js';
 import { MemoryService } from '../services/memoryService.js';
 import { MemoryImportService } from '../services/importService.js';
+import { BackupService } from '../services/backupService.js';
 import { SearchService } from '../services/searchService.js';
 import { SyncService } from '../services/syncService.js';
 import { AIProcessingService } from '../services/aiService.js';
@@ -18,6 +19,7 @@ export function createContainer() {
   const i18n = new LocalizationService(eventBus);
   const memoryService = new MemoryService(dbAdapter, eventBus);
   const importService = new MemoryImportService(memoryService);
+  const backupService = new BackupService(dbAdapter, eventBus);
   const searchService = new SearchService(memoryService, searchAdapter);
   const syncService = new SyncService(syncAdapter);
   const aiService = new AIProcessingService(null);
@@ -27,6 +29,7 @@ export function createContainer() {
     i18n,
     memoryService,
     importService,
+    backupService,
     searchService,
     syncService,
     aiService

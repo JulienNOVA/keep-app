@@ -11,7 +11,7 @@ if (savedTheme && savedTheme !== 'system') {
   document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
-const { eventBus, dbAdapter, i18n, memoryService, importService, searchService, syncService } = createContainer();
+const { eventBus, dbAdapter, i18n, memoryService, importService, backupService, searchService, syncService } = createContainer();
 const modalRoot = document.getElementById('modal-root');
 const toastEl = document.getElementById('toast');
 let toastTimer = null;
@@ -54,7 +54,7 @@ document.getElementById('fab-add').addEventListener('click', () => {
   openCaptureSheet({ modalRoot, i18n, importService, showToast });
 });
 document.getElementById('settings-btn').addEventListener('click', () => {
-  openSettingsSheet({ modalRoot, i18n, memoryService, syncService, showToast });
+  openSettingsSheet({ modalRoot, i18n, memoryService, backupService, syncService, showToast });
 });
 
 initSearchBar({

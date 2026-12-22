@@ -18,8 +18,9 @@ export class LocalSearchAdapter {
         const body = normalizeText(memory.originalText);
         const desc = normalizeText(memory.description);
         const extracted = normalizeText(memory.extractedText);
+        const url = normalizeText(memory.metadata?.url);
         const tags = normalizeText((memory.metadata?.tags || []).join(' '));
-        const haystack = `${title} ${body} ${desc} ${extracted} ${tags}`;
+        const haystack = `${title} ${body} ${desc} ${extracted} ${url} ${tags}`;
 
         const allMatch = terms.every((term) => haystack.includes(term));
         if (!allMatch) return null;
@@ -28,7 +29,7 @@ export class LocalSearchAdapter {
         for (const term of terms) {
           if (title.includes(term)) score += 5;
           if (tags.includes(term)) score += 3;
-          if (desc.includes(term)) score += 2;
+          if (desc.includes(term) || url.includes(term)) score += 2;
           if (body.includes(term) || extracted.includes(term)) score += 1;
         }
         return { memory, score };

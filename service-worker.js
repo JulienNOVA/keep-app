@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keep-shell-v2';
+const CACHE_NAME = 'keep-shell-v2-4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,10 +18,12 @@ const APP_SHELL = [
   './js/adapters/indexedDBAdapter.js',
   './js/adapters/localSearchAdapter.js',
   './js/adapters/localMediaAdapter.js',
+  './js/adapters/documentScannerAdapter.js',
   './js/adapters/cloudSyncStubAdapter.js',
   './js/services/localizationService.js',
   './js/services/memoryService.js',
   './js/services/importService.js',
+  './js/services/backupService.js',
   './js/services/searchService.js',
   './js/services/syncService.js',
   './js/services/aiService.js',

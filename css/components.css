@@ -75,6 +75,28 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface-muted);
 }
+.doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-preview {
+  font-size: 12px;
+  color: var(--color-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .memory-meta {
   display: flex;
   justify-content: space-between;
@@ -115,6 +137,133 @@
   border-radius: var(--radius-md);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
+}
+.detail-audio {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+.detail-actions-box {
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+.choice-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.choice-btn {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  padding: var(--space-4);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.choice-btn small {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.scanner-stage {
+  position: relative;
+  width: 100%;
+  max-height: 320px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #111;
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+.scanner-stage img,
+.scanner-stage canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+}
+.scanner-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scanner-handle {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  touch-action: none;
+}
+.scanner-handle:active {
+  cursor: grabbing;
+  transform: scale(1.12);
+}
+.scanner-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+.filter-pills {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.filter-pill {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-pill.active {
+  background: var(--color-accent);
+  color: #fff;
+  border-color: var(--color-accent);
+}
+.recorder-box {
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.recorder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.recorder-status {
+  font-size: 13px;
+  font-weight: 600;
 }
 .empty-state {
   text-align: center;
@@ -184,15 +333,18 @@
   text-align: left;
   cursor: pointer;
 }
-.capture-option[disabled] { opacity: 0.5; cursor: not-allowed; }
 .capture-option small { display: block; color: var(--color-text-secondary); margin-top: 4px; font-size: 12px; }
-.btn-row { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-4); }
+.btn-row { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-4); flex-wrap: wrap; }
 .btn {
   border: none;
   border-radius: var(--radius-sm);
   padding: 11px 18px;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .btn-primary { background: var(--color-accent); color: #fff; }
 .btn-secondary { background: var(--color-surface-muted); color: var(--color-text); }

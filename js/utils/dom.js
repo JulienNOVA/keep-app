@@ -15,3 +15,14 @@ export function el(tag, attrs = {}, children = []) {
   }
   return node;
 }
+
+export function sanitizeUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) throw new Error('URL is required.');
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const parsed = new URL(candidate);
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Only HTTP and HTTPS links are allowed.');
+  }
+  return parsed.toString();
+}

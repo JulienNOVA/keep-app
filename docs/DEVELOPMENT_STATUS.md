@@ -1,10 +1,9 @@
 # KEEP — Development Status
 
-- **Version:** `2.0.0-alpha.1` (Slice V2 — Multi-photo capture/import, IndexedDB schema v2 migration, sync & AI ports)
+- **Version:** `2.4.0-alpha.1` (Slice V2.4 — Document chooser: Import a document vs Scan a document with 4-corner perspective warp & scan filters)
 - **Completed:**
-  - Multi-image import (`<input type="file" accept="image/*" multiple>`) & camera capture (`capture="environment"`)
-  - Thumbnail generation (`createImageThumbnail`) while preserving original `Blob` files in IndexedDB `attachments`
-  - IndexedDB schema migration from v1 to v2 without losing existing user data (`syncStatus` index)
-  - Decoupled `SyncService` / `CloudSyncAdapter` and `AIProcessingService` ports (local-only in V2, no external keys)
-  - Fixed Italian localization typo (`prossima iterazione`)
-- **Next steps:** Document import (PDF/files), URL link memories, and portable ZIP backup/restore.
+  - Single "Photo" capture button opening a choice between "Prendre une photo" and "Charger à partir de la photothèque"
+  - Single "Document" capture button opening a choice between "Importer un document" and "Scanner un document"
+  - Document scanner with camera capture, draggable 4 corners + perspective homography correction, rotation/reset, and scan-specific filters (document scan, high-contrast B&W, grayscale)
+  - Direct microphone recording (`MediaRecorder`) in the Audio capture flow and local JSON backup/restore (`BackupService`) in Settings
+- **Next steps:** AI enrichment pipeline on top of `AIProcessingService`.

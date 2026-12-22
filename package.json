@@ -1,7 +1,7 @@
 {
   "name": "keep-pwa",
-  "version": "2.0.0-alpha.1",
-  "description": "KEEP — Save anything. Find everything. Local-first multilingual PWA with multi-media & cloud/AI ports.",
+  "version": "2.4.0-alpha.1",
+  "description": "KEEP — Save anything. Find everything. Local-first multilingual PWA with photo chooser, document scanner (4 corners, perspective warp, scan filters), documents, links, audio recording, and JSON backup.",
   "type": "module",
   "scripts": {
     "dev": "npx --yes http-server . -p 8080 -c-1",
