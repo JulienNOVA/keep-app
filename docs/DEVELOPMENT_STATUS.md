@@ -1,7 +1,7 @@
 # KEEP — Development Status
 
-- **Version:** `2.4.2` (Slice V2.4.2 — Network-first SW updates + 3-step document scanner with live preview, 4 corners, visual filter & re-edit)
+- **Version:** `2.4.4` (Slice V2.4.4 — Aspect-ratio preserved document warp + top loupe bubble with crosshair)
 - **Completed:**
-  - Network-first Service Worker (`keep-shell-v2-4-2`) with `cache: 'no-store'`, immediate activation, auto-reload on controller change, and manual "Actualiser / Vérifier la mise à jour" action in Settings
-  - 3-step Document Scanner: (1) choose between "Prendre une photo" and "Choisir dans la photothèque", (2) drag the 4 corners directly on the visible preview (+ reset / rotate 90°), (3) live rendered scan preview with scan-specific filters and buttons to edit corners or change/retake photo at any moment
+  - Aspect-ratio preserved output dimensions (`estimateOutputDimensions` taking real source aspect ratio into account) so scanned pages/cards keep natural proportions instead of stretching
+  - Top loupe bubble with a crisp crosshair showing exact landing coordinates when releasing a corner drag
 - **Next steps:** AI enrichment pipeline on top of `AIProcessingService`.

@@ -24,6 +24,119 @@ function clamp01(v) {
   return Math.max(0, Math.min(1, Number(v) || 0));
 }
 
+export function suggestCornersFromLuminanceGrid(lumaGrid, width, height) {
+  if (!Array.isArray(lumaGrid) || width < 16 || height < 16 || lumaGrid.length < width * height) {
+    return null;
+  }
+
+  const grad = new Float32Array(width * height);
+  let sumGrad = 0;
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const idx = y * width + x;
+      const gx = Math.abs(lumaGrid[idx + 1] - lumaGrid[idx - 1]);
+      const gy = Math.abs(lumaGrid[idx + width] - lumaGrid[idx - width]);
+      const g = gx + gy;
+      grad[idx] = g;
+      sumGrad += g;
+    }
+  }
+
+  const meanGrad = sumGrad / ((width - 2) * (height - 2));
+  if (meanGrad < 8) return null;
+
+  const rowScore = new Float32Array(height);
+  const colScore = new Float32Array(width);
+  for (let y = 1; y < height - 1; y++) {
+    let rSum = 0;
+    for (let x = 1; x < width - 1; x++) {
+      const g = grad[y * width + x];
+      if (g > meanGrad * 1.35) rSum += g;
+    }
+    rowScore[y] = rSum / width;
+  }
+  for (let x = 1; x < width - 1; x++) {
+    let cSum = 0;
+    for (let y = 1; y < height - 1; y++) {
+      const g = grad[y * width + x];
+      if (g > meanGrad * 1.35) cSum += g;
+    }
+    colScore[x] = cSum / height;
+  }
+
+  const minY = Math.floor(height * 0.05);
+  const maxY = Math.ceil(height * 0.95);
+  const minX = Math.floor(width * 0.05);
+  const maxX = Math.ceil(width * 0.95);
+
+  const rowThresh = Math.max(2.5, meanGrad * 0.45);
+  const colThresh = Math.max(2.5, meanGrad * 0.45);
+
+  let top = minY;
+  while (top < maxY - 4 && rowScore[top] < rowThresh) top++;
+  let bottom = maxY - 1;
+  while (bottom > top + 4 && rowScore[bottom] < rowThresh) bottom--;
+
+  let left = minX;
+  while (left < maxX - 4 && colScore[left] < colThresh) left++;
+  let right = maxX - 1;
+  while (right > left + 4 && colScore[right] < colThresh) right--;
+
+  const boxW = (right - left) / width;
+  const boxH = (bottom - top) / height;
+  if (boxW < 0.25 || boxH < 0.25) return null;
+
+  const padX = 0.02;
+  const padY = 0.02;
+  const x0 = clamp01(left / width - padX);
+  const x1 = clamp01(right / width + padX);
+  const y0 = clamp01(top / height - padY);
+  const y1 = clamp01(bottom / height + padY);
+
+  if (x1 - x0 < 0.2 || y1 - y0 < 0.2) return null;
+
+  return [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 }
+  ];
+}
+
+export function suggestDocumentCorners(sourceCanvasOrImg, { sampleMaxDim = 220 } = {}) {
+  if (typeof document === 'undefined' || !sourceCanvasOrImg) {
+    return { corners: defaultQuadCorners(), autoDetected: false };
+  }
+  const srcW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width;
+  const srcH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height;
+  if (!srcW || !srcH) {
+    return { corners: defaultQuadCorners(), autoDetected: false };
+  }
+
+  const scale = Math.min(1, sampleMaxDim / Math.max(srcW, srcH));
+  const w = Math.max(24, Math.round(srcW * scale));
+  const h = Math.max(24, Math.round(srcH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { corners: defaultQuadCorners(), autoDetected: false };
+
+  ctx.drawImage(sourceCanvasOrImg, 0, 0, w, h);
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const luma = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
+    luma[p] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+  }
+
+  const suggested = suggestCornersFromLuminanceGrid(luma, w, h);
+  if (!suggested) {
+    return { corners: defaultQuadCorners(), autoDetected: false };
+  }
+  return { corners: suggested, autoDetected: true };
+}
+
 function solveLinearSystem(A, b) {
   const n = b.length;
   const M = A.map((row, i) => [...row, b[i]]);
@@ -44,7 +157,7 @@ function solveLinearSystem(A, b) {
   return M.map((row) => row[n]);
 }
 
-// Maps destination unit square (u, v) in [0,1]x[0,1] -> source quad [TL, TR, BR, BL]
+// Maps destination unit square (u, v) in [0,1]x[0,1] -> source normalized quad [TL, TR, BR, BL]
 export function computeHomographyUnitToQuad(quad) {
   const [tl, tr, br, bl] = quad.map((p) => ({ x: clamp01(p.x), y: clamp01(p.y) }));
   const src = [
@@ -73,15 +186,31 @@ export function applyHomography(H, u, v) {
   };
 }
 
-export function estimateOutputDimensions(quad, maxDim = 1600) {
+// Preserves real document proportions by measuring edge lengths in real image pixel coordinates (srcW x srcH)
+export function estimateOutputDimensions(quad, maxDim = 1600, aspectRatio = 1) {
   const [tl, tr, br, bl] = quad;
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const w = Math.max(dist(tl, tr), dist(bl, br)) * maxDim;
-  const h = Math.max(dist(tl, bl), dist(tr, br)) * maxDim;
-  return {
-    width: Math.max(240, Math.min(maxDim, Math.round(w))),
-    height: Math.max(240, Math.min(maxDim, Math.round(h)))
-  };
+  const safeAspect = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 1;
+  const scaleX = safeAspect >= 1 ? safeAspect : 1;
+  const scaleY = safeAspect < 1 ? 1 / safeAspect : 1;
+
+  const realDist = (a, b) => Math.hypot((a.x - b.x) * scaleX, (a.y - b.y) * scaleY);
+  const realW = Math.max(realDist(tl, tr), realDist(bl, br));
+  const realH = Math.max(realDist(tl, bl), realDist(tr, br));
+
+  if (realW <= 1e-6 || realH <= 1e-6) {
+    return { width: 480, height: 480 };
+  }
+
+  const ratio = realW / realH;
+  if (ratio >= 1) {
+    const width = Math.max(240, Math.min(maxDim, Math.round(maxDim)));
+    const height = Math.max(240, Math.round(width / ratio));
+    return { width, height };
+  } else {
+    const height = Math.max(240, Math.min(maxDim, Math.round(maxDim)));
+    const width = Math.max(240, Math.round(height * ratio));
+    return { width, height };
+  }
 }
 
 function clampByte(n) {
@@ -142,7 +271,7 @@ export async function renderScannedDocumentBlob(sourceCanvasOrImg, {
   srcCtx.drawImage(sourceCanvasOrImg, 0, 0, srcW, srcH);
   const srcData = srcCtx.getImageData(0, 0, srcW, srcH).data;
 
-  const { width: outW, height: outH } = estimateOutputDimensions(corners, maxDim);
+  const { width: outW, height: outH } = estimateOutputDimensions(corners, maxDim, srcW / srcH);
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;

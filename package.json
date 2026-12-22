@@ -1,7 +1,7 @@
 {
   "name": "keep-pwa",
-  "version": "2.4.2",
-  "description": "KEEP — Save anything. Find everything. Local-first multilingual PWA with network-first SW updates, photo chooser, 3-step document scanner (source photo/library -> 4 corners on live preview -> scan filter & live preview with re-edit), audio recording, and JSON backup.",
+  "version": "2.4.4",
+  "description": "KEEP — Save anything. Find everything. Local-first multilingual PWA with network-first SW updates, photo chooser, 3-step document scanner (aspect-ratio preserved warp, top loupe bubble with crosshair on corner drag, auto-suggested + editable 4 corners, scan filter & live preview), audio recording, and JSON backup.",
   "type": "module",
   "scripts": {
     "dev": "npx --yes http-server . -p 8080 -c-1",

@@ -9,6 +9,7 @@ import {
   SCAN_FILTERS,
   defaultQuadCorners,
   rotateQuadCorners90,
+  suggestCornersFromLuminanceGrid,
   computeHomographyUnitToQuad,
   applyHomography,
   estimateOutputDimensions,
@@ -47,7 +48,7 @@ test('creates document, audio, and link memories with attachments', () => {
   assert.throws(() => sanitizeUrl('javascript:alert(1)'));
 });
 
-test('scanner perspective warp, corner rotation, and scan filters produce clean document output', () => {
+test('scanner perspective warp preserves document aspect ratio, and auto-suggestion + filters work', () => {
   const quad = [
     { x: 0.1, y: 0.1 },
     { x: 0.9, y: 0.1 },
@@ -59,12 +60,29 @@ test('scanner perspective warp, corner rotation, and scan filters produce clean 
   assert.ok(Math.abs(center.x - 0.5) < 1e-6);
   assert.ok(Math.abs(center.y - 0.5) < 1e-6);
 
-  const dims = estimateOutputDimensions(quad, 1200);
-  assert.equal(dims.width, 960);
-  assert.equal(dims.height, 960);
+  // Portrait source (3:4) with square normalized quad -> output preserves ~3:4 aspect ratio
+  const dimsPortrait = estimateOutputDimensions(quad, 1200, 0.75);
+  assert.equal(dimsPortrait.height, 1200);
+  assert.equal(dimsPortrait.width, 900);
+
+  // Landscape source (16:9) with square normalized quad -> output preserves ~16:9 aspect ratio
+  const dimsLandscape = estimateOutputDimensions(quad, 1600, 16 / 9);
+  assert.equal(dimsLandscape.width, 1600);
+  assert.equal(dimsLandscape.height, 900);
 
   const rotated = rotateQuadCorners90(defaultQuadCorners());
   assert.equal(rotated.length, 4);
+
+  const w = 80;
+  const h = 80;
+  const grid = new Float32Array(w * h).fill(25);
+  for (let y = 16; y < 64; y++) {
+    for (let x = 20; x < 60; x++) {
+      grid[y * w + x] = 235;
+    }
+  }
+  const suggested = suggestCornersFromLuminanceGrid(Array.from(grid), w, h);
+  assert.ok(Array.isArray(suggested) && suggested.length === 4);
 
   const fakeImg = { data: new Uint8ClampedArray([30, 30, 30, 255, 240, 240, 240, 255]) };
   applyScanPixelEffect(fakeImg, SCAN_FILTERS.DOCUMENT);

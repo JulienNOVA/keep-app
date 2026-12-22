@@ -86,7 +86,8 @@ export class MemoryImportService {
       originalText: note,
       metadata: {
         scanMode: scanMeta.filter || 'document',
-        corners: scanMeta.corners || null
+        corners: scanMeta.corners || null,
+        autoDetected: Boolean(scanMeta.autoDetected)
       }
     });
     const thumb = await this.thumbnailGenerator(blob, CONFIG.THUMBNAIL_MAX_PX);

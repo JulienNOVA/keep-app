@@ -4,6 +4,7 @@ import {
   SCAN_FILTERS,
   defaultQuadCorners,
   rotateQuadCorners90,
+  suggestDocumentCorners,
   renderScannedDocumentBlob
 } from '../../adapters/documentScannerAdapter.js';
 
@@ -180,11 +181,12 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
 
   // 3-step scanner flow:
   // Step 1 ('source'): Choose between Camera ("Prendre une photo") or Photo Library ("Choisir dans la photothèque")
-  // Step 2 ('corners'): Adjust 4 corners on live photo preview + rotate/reset -> proceed to Step 3
-  // Step 3 ('visual'): Live rendered scan preview + choose scan filter ('document' / 'bw' / 'grayscale') + edit angles or change photo
+  // Step 2 ('corners'): Auto-suggested + freely editable 4 corners on live photo preview + top loupe bubble with crosshair on drag
+  // Step 3 ('visual'): Aspect-preserved rendered scan preview + choose scan filter ('document' / 'bw' / 'grayscale')
   const openDocumentScannerForm = () => {
     let step = 'source'; // 'source' | 'corners' | 'visual'
     let corners = defaultQuadCorners();
+    let autoDetected = false;
     let selectedFilter = SCAN_FILTERS.DOCUMENT;
     let scannedBlob = null;
     let activeCornerIdx = null;
@@ -224,6 +226,7 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
           ev.stopPropagation();
           activeCornerIdx = idx;
           handle.setPointerCapture?.(ev.pointerId);
+          drawLoupe(corners[idx].x, corners[idx].y);
         }
       })
     );
@@ -233,6 +236,62 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
       svgOverlay,
       ...handles
     ]);
+
+    // Top bubble loupe with a crisp crosshair showing exact landing corner position on release
+    const loupeSize = 112;
+    const loupeCanvas = document.createElement('canvas');
+    loupeCanvas.width = loupeSize;
+    loupeCanvas.height = loupeSize;
+    const loupeCtx = loupeCanvas.getContext('2d');
+
+    const loupeCaptionText = el('span', { text: i18n.t('memory.scanLoupeHint') });
+    const loupeHeader = el('div', { className: 'scanner-loupe-header' }, [
+      el('div', { className: 'scanner-loupe-bubble' }, [loupeCanvas]),
+      el('div', { className: 'scanner-loupe-caption' }, [loupeCaptionText])
+    ]);
+
+    const drawLoupe = (nx, ny) => {
+      if (!loupeCtx || !sourceImg.naturalWidth || !sourceImg.naturalHeight) return;
+      const srcW = sourceImg.naturalWidth;
+      const srcH = sourceImg.naturalHeight;
+      const cx = clamp01(nx) * srcW;
+      const cy = clamp01(ny) * srcH;
+
+      // Sample ~16% of image width around the corner for crisp precision
+      const radiusSrc = Math.max(24, Math.min(srcW, srcH) * 0.09);
+      const sx = cx - radiusSrc;
+      const sy = cy - radiusSrc;
+      const sw = radiusSrc * 2;
+      const sh = radiusSrc * 2;
+
+      loupeCtx.clearRect(0, 0, loupeSize, loupeSize);
+      loupeCtx.fillStyle = '#111';
+      loupeCtx.fillRect(0, 0, loupeSize, loupeSize);
+      loupeCtx.drawImage(sourceImg, sx, sy, sw, sh, 0, 0, loupeSize, loupeSize);
+
+      // Draw exact center crosshair where the corner will sit on release
+      const mid = loupeSize / 2;
+      loupeCtx.save();
+      loupeCtx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      loupeCtx.lineWidth = 2;
+      loupeCtx.beginPath();
+      loupeCtx.moveTo(mid - 14, mid);
+      loupeCtx.lineTo(mid - 4, mid);
+      loupeCtx.moveTo(mid + 4, mid);
+      loupeCtx.lineTo(mid + 14, mid);
+      loupeCtx.moveTo(mid, mid - 14);
+      loupeCtx.lineTo(mid, mid - 4);
+      loupeCtx.moveTo(mid, mid + 4);
+      loupeCtx.lineTo(mid, mid + 14);
+      loupeCtx.stroke();
+
+      loupeCtx.strokeStyle = '#0A84FF';
+      loupeCtx.lineWidth = 1.5;
+      loupeCtx.beginPath();
+      loupeCtx.arc(mid, mid, 6, 0, Math.PI * 2);
+      loupeCtx.stroke();
+      loupeCtx.restore();
+    };
 
     const syncHandles = () => {
       const imgRect = sourceImg.getBoundingClientRect();
@@ -254,6 +313,20 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
       });
 
       polyLine.setAttribute('points', pts.join(' '));
+      const focusIdx = activeCornerIdx ?? 0;
+      const focusPt = corners[focusIdx] || corners[0];
+      drawLoupe(focusPt.x, focusPt.y);
+    };
+
+    const applyAutoSuggestion = ({ notify = false } = {}) => {
+      if (!sourceImg.src || !sourceImg.naturalWidth) return;
+      const suggestion = suggestDocumentCorners(sourceImg);
+      corners = suggestion.corners;
+      autoDetected = suggestion.autoDetected;
+      syncHandles();
+      if (notify) {
+        showToast(i18n.t('memory.scanAutoDetectedToast'));
+      }
     };
 
     const updateCornerFromPointer = (ev) => {
@@ -336,14 +409,22 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
 
     const step2Box = el('div', { className: 'hidden' }, [
       el('p', { className: 'settings-note', text: i18n.t('memory.scanCornersHint') }),
+      loupeHeader,
       cornerStage,
       el('div', { className: 'scanner-toolbar' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-secondary',
+          text: i18n.t('memory.scanAutoDetect'),
+          onClick: () => applyAutoSuggestion({ notify: true })
+        }),
         el('button', {
           type: 'button',
           className: 'btn btn-secondary',
           text: i18n.t('memory.scanResetCorners'),
           onClick: () => {
             corners = defaultQuadCorners();
+            autoDetected = false;
             syncHandles();
           }
         }),
@@ -435,13 +516,17 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
     const handlePickedFile = (file) => {
       if (!file) return;
       corners = defaultQuadCorners();
+      autoDetected = false;
       scannedBlob = null;
       previewImg.classList.add('hidden');
       scanStatus.textContent = '';
       sourceImg.onload = () => {
         step = 'corners';
         updateStepUI();
-        requestAnimationFrame(syncHandles);
+        requestAnimationFrame(() => {
+          applyAutoSuggestion({ notify: false });
+          syncHandles();
+        });
       };
       sourceImg.src = URL.createObjectURL(file);
     };
@@ -470,7 +555,7 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
             filename: `scan-${Date.now()}.jpg`,
             title: titleInput.value,
             note: noteInput.value,
-            scanMeta: { filter: selectedFilter, corners }
+            scanMeta: { filter: selectedFilter, corners, autoDetected }
           });
           showToast(i18n.t('memory.saved'));
           close();
@@ -702,6 +787,10 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
 
   modalRoot.replaceChildren(menu);
   modalRoot.classList.remove('hidden');
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, Number(v) || 0));
 }
 
 export async function openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, showToast }) {
