@@ -11,8 +11,19 @@ export class MemoryService {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  async create(memory) {
+  async getAttachmentsForMemory(memoryId) {
+    if (typeof this.repository.getByIndex === 'function') {
+      return this.repository.getByIndex('attachments', 'memoryId', memoryId);
+    }
+    const all = await this.repository.getAll('attachments');
+    return all.filter((a) => a.memoryId === memoryId);
+  }
+
+  async create(memory, attachments = []) {
     await this.repository.put('memories', memory);
+    for (const att of attachments) {
+      await this.repository.put('attachments', att);
+    }
     this.eventBus.emit('memories:changed');
     return memory;
   }
@@ -33,6 +44,10 @@ export class MemoryService {
   }
 
   async remove(id) {
+    const attachments = await this.getAttachmentsForMemory(id);
+    for (const att of attachments) {
+      await this.repository.delete('attachments', att.id);
+    }
     await this.repository.delete('memories', id);
     this.eventBus.emit('memories:changed');
   }

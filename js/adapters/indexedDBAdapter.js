@@ -22,6 +22,13 @@ export class IndexedDBAdapter {
           attachments.createIndex('memoryId', 'memoryId', { unique: false });
           attachments.createIndex('createdAt', 'createdAt', { unique: false });
         }
+        if (event.oldVersion < 2) {
+          const tx = event.target.transaction;
+          const memories = tx.objectStore('memories');
+          if (!memories.indexNames.contains('syncStatus')) {
+            memories.createIndex('syncStatus', 'metadata.syncStatus', { unique: false });
+          }
+        }
       };
       request.onsuccess = () => {
         this.db = request.result;
@@ -56,6 +63,17 @@ export class IndexedDBAdapter {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readonly');
       const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async getByIndex(storeName, indexName, key) {
+    const db = await this.init();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const idx = tx.objectStore(storeName).index(indexName);
+      const req = idx.getAll(key);
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
     });

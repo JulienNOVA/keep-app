@@ -1,15 +1,7 @@
-# KEEP (Vertical Slice 1)
+# KEEP (Slice V2)
 
-## Tester sur votre PC
+## Mise à jour sur GitHub (`JulienNOVA/keep-app`)
 
-1. Extrayez l'archive ZIP.
-2. Ouvrez un terminal dans le dossier extrait et lancez un serveur local (nécessaire pour les modules ES et le Service Worker) :
-   ```bash
-   npx http-server . -p 8080 -c-1
-   ```
-   *(ou avec Python : `python3 -m http.server 8080`)*
-3. Ouvrez `http://localhost:8080` dans votre navigateur.
-4. Pour lancer les tests unitaires :
-   ```bash
-   node --test tests/unit/*.test.mjs
-   ```
+1. Extrayez l'archive ZIP et remplacez/ajoutez les fichiers dans votre dépôt GitHub.
+2. Si le dossier `.github/workflows/deploy.yml` n'est pas repris par l'upload web, créez `.github/workflows/deploy.yml` directement depuis l'interface GitHub (**Add file → Create new file**).
+3. Vérifiez dans **Settings → Pages** que **Source** est sur **GitHub Actions**.

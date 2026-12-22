@@ -36,6 +36,46 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
     titleInput.focus();
   };
 
+  const openPhotoForm = ({ captureMode = false } = {}) => {
+    const fileInput = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      multiple: captureMode ? null : ''
+    });
+    if (captureMode) fileInput.setAttribute('capture', 'environment');
+
+    const titleInput = el('input', { type: 'text', placeholder: i18n.t('memory.titlePlaceholder') });
+    const noteInput = el('textarea', { placeholder: i18n.t('memory.bodyPlaceholder') });
+
+    const form = el('form', {
+      className: 'sheet',
+      onSubmit: async (e) => {
+        e.preventDefault();
+        if (!fileInput.files?.length) return;
+        await importService.importImages({
+          files: fileInput.files,
+          title: titleInput.value,
+          note: noteInput.value
+        });
+        showToast(i18n.t('memory.saved'));
+        close();
+      }
+    }, [
+      el('div', { className: 'sheet-header' }, [
+        el('h2', { className: 'sheet-title', text: i18n.t(captureMode ? 'capture.camera' : 'capture.photoLibrary') }),
+        el('button', { type: 'button', className: 'icon-btn', text: '×', 'aria-label': i18n.t('common.close'), onClick: close })
+      ]),
+      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.photosLabel') }), fileInput]),
+      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.titleLabel') }), titleInput]),
+      el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.bodyLabel') }), noteInput]),
+      el('div', { className: 'btn-row' }, [
+        el('button', { type: 'button', className: 'btn btn-secondary', text: i18n.t('common.cancel'), onClick: close }),
+        el('button', { type: 'submit', className: 'btn btn-primary', text: i18n.t('memory.save') })
+      ])
+    ]);
+    modalRoot.replaceChildren(form);
+  };
+
   const menu = el('div', { className: 'sheet' }, [
     el('div', { className: 'sheet-header' }, [
       el('h2', { className: 'sheet-title', text: i18n.t('capture.title') }),
@@ -45,7 +85,13 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
       el('button', { type: 'button', className: 'capture-option', onClick: openNoteForm }, [
         el('strong', { text: i18n.t('capture.note') })
       ]),
-      ...['photoLibrary', 'camera', 'document', 'link', 'audio'].map((key) =>
+      el('button', { type: 'button', className: 'capture-option', onClick: () => openPhotoForm({ captureMode: false }) }, [
+        el('strong', { text: i18n.t('capture.photoLibrary') })
+      ]),
+      el('button', { type: 'button', className: 'capture-option', onClick: () => openPhotoForm({ captureMode: true }) }, [
+        el('strong', { text: i18n.t('capture.camera') })
+      ]),
+      ...['document', 'link', 'audio'].map((key) =>
         el('button', { type: 'button', className: 'capture-option', disabled: '' }, [
           el('strong', { text: i18n.t(`capture.${key}`) }),
           el('small', { text: i18n.t('capture.planned') })
@@ -58,7 +104,7 @@ export function openCaptureSheet({ modalRoot, i18n, importService, onClose, show
   modalRoot.classList.remove('hidden');
 }
 
-export function openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, showToast }) {
+export async function openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, showToast }) {
   const close = () => {
     modalRoot.classList.add('hidden');
     modalRoot.replaceChildren();
@@ -66,6 +112,16 @@ export function openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, 
   const titleInput = el('input', { type: 'text', value: memory.title });
   const bodyInput = el('textarea', {}, []);
   bodyInput.value = memory.originalText || '';
+
+  const gallery = el('div', { className: 'detail-gallery' });
+  if (typeof memoryService.getAttachmentsForMemory === 'function') {
+    const atts = await memoryService.getAttachmentsForMemory(memory.id);
+    for (const att of atts) {
+      if (att.blob) {
+        gallery.append(el('img', { className: 'detail-image', src: URL.createObjectURL(att.blob), alt: att.filename }));
+      }
+    }
+  }
 
   const form = el('form', {
     className: 'sheet',
@@ -80,6 +136,7 @@ export function openMemoryDetailSheet({ modalRoot, memory, i18n, memoryService, 
       el('h2', { className: 'sheet-title', text: i18n.t(`memory.type.${memory.type}`) }),
       el('button', { type: 'button', className: 'icon-btn', text: '×', 'aria-label': i18n.t('common.close'), onClick: close })
     ]),
+    gallery.childNodes.length ? gallery : null,
     el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.titleLabel') }), titleInput]),
     el('div', { className: 'field' }, [el('label', { text: i18n.t('memory.bodyLabel') }), bodyInput]),
     el('div', { className: 'btn-row' }, [

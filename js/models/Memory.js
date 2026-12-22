@@ -10,20 +10,26 @@ export function createMemory({ type = MEMORY_TYPES.TEXT, title, originalText, de
   const now = new Date().toISOString();
   const cleanTitle = (title || '').trim();
   const cleanText = (originalText || '').trim();
-  if (!cleanTitle && !cleanText) {
+  if (!cleanTitle && !cleanText && type === MEMORY_TYPES.TEXT) {
     throw new Error('Memory requires a title or content.');
   }
   return {
     id: crypto.randomUUID(),
     type,
-    title: cleanTitle || cleanText.slice(0, 60),
+    title: cleanTitle || cleanText.slice(0, 60) || 'Photo',
     description: description ? description.trim() : null,
     originalText: cleanText || null,
     extractedText: null,
-    metadata: { tags: [], syncStatus: 'local', processingStatus: 'none', ...metadata },
+    metadata: {
+      tags: [],
+      attachmentIds: [],
+      syncStatus: 'local',
+      processingStatus: 'pending',
+      ...metadata
+    },
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
-    schemaVersion: 1
+    schemaVersion: 2
   };
 }
