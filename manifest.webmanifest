@@ -1,0 +1,11 @@
+{
+  "name": "KEEP — Save anything. Find everything.",
+  "short_name": "KEEP",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#0A84FF",
+  "orientation": "portrait-primary",
+  "icons": []
+}

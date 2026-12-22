@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A84FF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="KEEP" />
+    <title>KEEP</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/reset.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/responsive.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <h1 class="brand-name" data-i18n="app.title">KEEP</h1>
+        </div>
+        <button
+          id="settings-btn"
+          class="icon-btn"
+          type="button"
+          aria-label="Settings"
+          data-i18n-aria="settings.title"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <main class="app-main">
+        <section id="search-container" class="search-section" aria-label="Search">
+          <div class="search-box">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="search.placeholder"
+              placeholder="Qu'est-ce que tu cherches ?"
+            />
+            <button id="search-clear" class="search-clear hidden" type="button" aria-label="Clear search">×</button>
+          </div>
+        </section>
+
+        <section class="memories-section">
+          <div class="section-header">
+            <h2 id="feed-heading" class="section-title" data-i18n="memories.recent">Souvenirs récents</h2>
+            <span id="memories-count" class="count-pill">0</span>
+          </div>
+          <div id="memories-list" class="memories-list" role="list"></div>
+          <div id="empty-state" class="empty-state hidden">
+            <p class="empty-title" data-i18n="memories.emptyTitle">Aucun souvenir pour le moment</p>
+            <p class="empty-subtitle" data-i18n="memories.emptySubtitle">Appuyez sur + pour enregistrer votre première note.</p>
+          </div>
+        </section>
+      </main>
+
+      <button
+        id="fab-add"
+        class="fab"
+        type="button"
+        aria-label="Add a memory"
+        data-i18n-aria="memory.add"
+      >+</button>
+
+      <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

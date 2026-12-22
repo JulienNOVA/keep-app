@@ -1,0 +1,4 @@
+@media (min-width: 640px) {
+  .modal-root { align-items: center; }
+  .memories-list { display: grid; grid-template-columns: 1fr 1fr; }
+}
